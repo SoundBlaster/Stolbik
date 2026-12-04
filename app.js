@@ -38,6 +38,18 @@ function renderProblem() {
   quotientInput.value = "";
   solution.hidden = true;
   activePlan = null;
+  syncShareURL();
+}
+
+function syncShareURL() {
+  const url = new URL(window.location.href);
+  if (!dividendInput.value || !divisorInput.value) return;
+  url.search = "";
+  url.searchParams.set("dividend", dividendInput.value);
+  url.searchParams.set("divisor", divisorInput.value);
+  if (activePlan && visibleStep > 0) url.searchParams.set("step", String(visibleStep));
+  else url.searchParams.delete("step");
+  window.history.replaceState({}, "", url);
 }
 
 function makePlan(dividend, divisor) {
@@ -215,6 +227,7 @@ function openSolution() {
     visibleStep = 0;
     solution.hidden = false;
     renderPaper();
+    syncShareURL();
     solution.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (error) {
     feedback.textContent = error.message;
@@ -247,12 +260,14 @@ nextStepButton.addEventListener("click", () => {
   if (activePlan && visibleStep < activePlan.actions.length) {
     visibleStep += 1;
     renderPaper();
+    syncShareURL();
   }
 });
 previousStepButton.addEventListener("click", () => {
   if (visibleStep > 0) {
     visibleStep -= 1;
     renderPaper();
+    syncShareURL();
   }
 });
 document.querySelector("#answer-form").addEventListener("submit", (event) => {
@@ -284,3 +299,37 @@ for (const input of [dividendInput, divisorInput, exactOnlyInput]) {
   input.addEventListener("input", renderProblem);
   input.addEventListener("change", renderProblem);
 }
+
+document.querySelector("#copy-link").addEventListener("click", async (event) => {
+  syncShareURL();
+  const button = event.currentTarget;
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    button.textContent = "Ссылка скопирована!";
+  } catch {
+    button.textContent = "Ссылка готова — скопируй её из адресной строки";
+  }
+  window.setTimeout(() => { button.textContent = "Скопировать ссылку на пример и шаг"; }, 2500);
+});
+
+function restoreFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  const dividend = Number(params.get("dividend"));
+  const divisor = Number(params.get("divisor"));
+  const hasProblem = params.has("dividend") && params.has("divisor")
+    && Number.isSafeInteger(dividend) && dividend >= 1 && dividend <= MAX_NUMBER
+    && Number.isSafeInteger(divisor) && divisor >= 1 && divisor <= MAX_NUMBER;
+  if (!hasProblem) return;
+
+  dividendInput.value = String(dividend);
+  divisorInput.value = String(divisor);
+  const requestedStep = Number(params.get("step"));
+  if (Number.isSafeInteger(requestedStep) && requestedStep > 0) {
+    activePlan = makePlan(dividend, divisor);
+    visibleStep = Math.min(requestedStep, activePlan.actions.length);
+    solution.hidden = false;
+    renderPaper();
+  }
+}
+
+restoreFromURL();

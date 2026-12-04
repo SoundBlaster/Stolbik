@@ -45,6 +45,7 @@ input:focus-visible, button:focus-visible { outline: 3px solid #9db3ff; outline-
 .feedback.success { color: var(--green); }
 .feedback.error { color: var(--red); }
 .text-button { padding: 5px 0; border: 0; color: var(--blue); background: none; cursor: pointer; font-weight: 750; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.answer-actions { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .workbench { margin: 22px 0 17px; padding: 18px; border: 1px solid #cbd8ff; border-radius: 14px; background: #f8faff; }
 .solution-heading { margin-bottom: 13px; }
 .solution-heading h3 { margin: 3px 0; font-size: 1.18rem; }
