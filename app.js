@@ -109,17 +109,20 @@ function renderPaper() {
   if (!activePlan) return;
   const { digits, divisor, operations, actions } = activePlan;
   const count = digits.length;
-  const leadingZeros = count - String(activePlan.answer).length;
   const table = document.createElement("div");
   table.className = "paper-grid";
   table.style.setProperty("--columns", count);
+  const completedActions = actions.slice(0, visibleStep);
+  const completedQuotient = new Set(completedActions.filter((action) => action.type === "quotient").map((action) => action.operationIndex));
+  const completedSubtractions = new Set(completedActions.filter((action) => action.type === "subtract").map((action) => action.operationIndex));
+  const completedBrings = new Set(completedActions.filter((action) => action.type === "bring").map((action) => action.operationIndex));
 
   const top = document.createElement("div");
   top.className = "paper-row quotient-row";
   top.append(makeCell("", "gutter-cell"), makeCell("", "divider-spacer"));
   for (let column = 0; column < count; column += 1) {
     const operation = operations[column];
-    const visible = visibleStep > 0 && column >= leadingZeros && column < leadingZeros + Math.max(0, Math.floor((visibleStep - 1) / 2) + 1);
+    const visible = completedQuotient.has(column);
     top.append(makeCell(visible ? String(operation.quotientDigit) : "", "quotient-cell"));
   }
   table.append(top);
@@ -131,12 +134,8 @@ function renderPaper() {
   table.append(dividendRow);
 
   const lineRows = [];
-  let activeSubtraction = null;
   operations.forEach((operation, index) => {
-    if (operation.skipped) return;
-    const subtractStepIndex = actions.findIndex((action) => action.type === "subtract" && action.operationIndex === index) + 1;
-    if (visibleStep < subtractStepIndex) return;
-
+    if (operation.skipped || !completedSubtractions.has(index)) return;
     const productDigits = String(operation.product).split("");
     const startColumn = index - productDigits.length + 1;
     const productRow = Array(count).fill("");
@@ -154,7 +153,15 @@ function renderPaper() {
       if (column >= 0 && column < count) remainderRow[column] = digit;
     });
     lineRows.push({ type: "remainder", index, values: remainderRow, operation });
-    activeSubtraction = index;
+  });
+
+  operations.forEach((operation, index) => {
+    if (completedSubtractions.has(index) || !completedBrings.has(index)) return;
+    const partialRow = Array(count).fill("");
+    const partialDigits = String(operation.broughtDown).split("");
+    const start = index - partialDigits.length + 1;
+    partialDigits.forEach((digit, offset) => { if (start + offset >= 0) partialRow[start + offset] = digit; });
+    lineRows.push({ type: "partial", index, values: partialRow, operation });
   });
 
   lineRows.forEach((row, rowIndex) => {
@@ -168,9 +175,7 @@ function renderPaper() {
     if (row.type === "remainder") element.classList.toggle("row-rule", rowIndex < lineRows.length - 1);
     table.append(element);
 
-    const bringStep = actions.findIndex((action) => action.type === "bring" && action.operationIndex === row.index + 1) + 1;
-    const subtractStep = actions.findIndex((action) => action.type === "subtract" && action.operationIndex === row.index) + 1;
-    if (row.type === "remainder" && bringStep > 0 && visibleStep >= bringStep) {
+    if (row.type === "remainder" && completedBrings.has(row.index + 1)) {
       const next = operations[row.index + 1];
       const broughtRow = document.createElement("div");
       broughtRow.className = "paper-row brought-row";
@@ -181,7 +186,6 @@ function renderPaper() {
       values.forEach((value) => broughtRow.append(makeCell(value, "brought-cell")));
       table.append(broughtRow);
     }
-    if (row.type === "remainder" && subtractStep > 0 && visibleStep >= subtractStep) activeSubtraction = row.index;
   });
 
   paper.replaceChildren(table);
