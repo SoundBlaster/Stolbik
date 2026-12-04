@@ -51,7 +51,7 @@ input:focus-visible, button:focus-visible { outline: 3px solid #9db3ff; outline-
 .solution-heading h3 { margin: 3px 0; font-size: 1.18rem; }
 .workbench-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(190px, .75fr); gap: 19px; align-items: start; }
 .paper-scroll { overflow-x: auto; padding: 4px 0 10px; }
-.paper { --cell-size: 39px; display: inline-block; padding: 12px; border: 1px solid #d9e4ef; border-radius: 9px; background-color: #fffefb; background-image: linear-gradient(#dce8f5 1px, transparent 1px), linear-gradient(90deg, #dce8f5 1px, transparent 1px); background-position: -1px -1px; background-size: var(--cell-size) var(--cell-size); box-shadow: 0 4px 12px rgb(38 58 91 / 7%); }
+.paper { --cell-size: 39px; display: inline-block; padding: var(--cell-size); border: 1px solid #d9e4ef; border-radius: 9px; background-color: #fffefb; background-image: linear-gradient(#dce8f5 1px, transparent 1px), linear-gradient(90deg, #dce8f5 1px, transparent 1px); background-position: 0 0; background-size: var(--cell-size) var(--cell-size); box-shadow: 0 4px 12px rgb(38 58 91 / 7%); }
 .paper-grid { --columns: 5; display: flex; flex-direction: column; width: max-content; gap: 0; font-family: "Avenir Next", Avenir, sans-serif; font-size: 1.12rem; font-weight: 650; }
 .paper-row { display: grid; grid-template-columns: var(--cell-size) var(--cell-size) repeat(var(--columns), var(--cell-size)); height: var(--cell-size); }
 .paper-cell { display: grid; place-items: center; min-width: 0; height: var(--cell-size); color: #233550; }
