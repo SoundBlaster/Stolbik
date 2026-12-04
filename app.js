@@ -129,74 +129,52 @@ function renderPaper() {
   const completedSubtractions = new Set(completedActions.filter((action) => action.type === "subtract").map((action) => action.operationIndex));
   const completedBrings = new Set(completedActions.filter((action) => action.type === "bring").map((action) => action.operationIndex));
 
-  const top = document.createElement("div");
-  top.className = "paper-row quotient-row";
-  top.append(makeCell("", "gutter-cell"), makeCell("", "divider-spacer"));
-  for (let column = 0; column < count; column += 1) {
-    const operation = operations[column];
-    const visible = completedQuotient.has(column);
-    top.append(makeCell(visible ? String(operation.quotientDigit) : "", "quotient-cell"));
-  }
-  table.append(top);
-
-  const dividendRow = document.createElement("div");
-  dividendRow.className = "paper-row dividend-row";
-  dividendRow.append(makeCell(String(divisor), "divisor-cell"), makeCell("", "corner-cell"));
-  digits.split("").forEach((digit) => dividendRow.append(makeCell(digit, "dividend-cell")));
-  table.append(dividendRow);
-
-  const lineRows = [];
-  operations.forEach((operation, index) => {
-    if (operation.skipped || !completedSubtractions.has(index)) return;
-    const productDigits = String(operation.product).split("");
-    const startColumn = index - productDigits.length + 1;
-    const productRow = Array(count).fill("");
-    productDigits.forEach((digit, digitIndex) => {
-      const column = startColumn + digitIndex;
-      if (column >= 0 && column < count) productRow[column] = digit;
-    });
-    lineRows.push({ type: "product", index, values: productRow, operation });
-
-    const remainderDigits = String(operation.remainder).split("");
-    const remainderRow = Array(count).fill("");
-    const remainderStart = index - remainderDigits.length + 1;
-    remainderDigits.forEach((digit, digitIndex) => {
-      const column = remainderStart + digitIndex;
-      if (column >= 0 && column < count) remainderRow[column] = digit;
-    });
-    lineRows.push({ type: "remainder", index, values: remainderRow, operation });
-  });
-
-  operations.forEach((operation, index) => {
-    if (completedSubtractions.has(index) || !completedBrings.has(index)) return;
-    const partialRow = Array(count).fill("");
-    const partialDigits = String(operation.broughtDown).split("");
-    const start = index - partialDigits.length + 1;
-    partialDigits.forEach((digit, offset) => { if (start + offset >= 0) partialRow[start + offset] = digit; });
-    lineRows.push({ type: "partial", index, values: partialRow, operation });
-  });
-
-  lineRows.forEach((row, rowIndex) => {
+  const rightWidth = Math.max(String(divisor).length, String(activePlan.answer).length);
+  table.style.setProperty("--right-columns", rightWidth);
+  function row(className, left, right = []) {
     const element = document.createElement("div");
-    element.className = `paper-row work-row ${row.type}-row`;
-    element.append(makeCell(row.type === "product" && row.operation.quotientDigit > 0 ? "−" : "", "gutter-cell"), makeCell("", "divider-spacer"));
-    row.values.forEach((value, column) => {
-      const isLastRemainder = row.type === "remainder" && row.index === operations.filter((item) => !item.skipped).at(-1)?.index;
-      element.append(makeCell(value, `${row.type}-cell${isLastRemainder ? " final-remainder-cell" : ""}`));
-    });
-    if (row.type === "remainder") element.classList.toggle("row-rule", rowIndex < lineRows.length - 1);
+    element.className = `paper-row ${className}`;
+    element.append(makeCell("", "gutter-cell"));
+    left.forEach((value) => element.append(makeCell(value, className.includes("product") ? "product-cell" : "")));
+    for (let i = 0; i < rightWidth; i += 1) {
+      element.append(makeCell(right[i] || "", i === 0 ? "right-first" : ""));
+    }
     table.append(element);
-
-    if (row.type === "remainder" && completedBrings.has(row.index + 1)) {
-      const next = operations[row.index + 1];
-      const broughtRow = document.createElement("div");
-      broughtRow.className = "paper-row brought-row";
-      broughtRow.append(makeCell("↓", "gutter-cell carry-mark"), makeCell("", "divider-spacer"));
-      const values = Array(count).fill("");
-      const start = next.index - String(next.broughtDown).length + 1;
-      String(next.broughtDown).split("").forEach((digit, offset) => { if (start + offset >= 0) values[start + offset] = digit; });
-      values.forEach((value) => broughtRow.append(makeCell(value, "brought-cell")));
-      table.append(broughtRow);
+    return element;
+  }
+  row("dividend-row", digits.split(""), String(divisor).split(""));
+  const quotientDigits = operations.filter((operation) => !operation.skipped);
+  const answerCells = quotientDigits.map((operation) => completedQuotient.has(operation.index) ? String(operation.quotientDigit) : "");
+  const rows = [];
+  operations.forEach((operation, index) => {
+    if (operation.skipped) return;
+    const previous = operations[index - 1];
+    if (index > 0 && previous && !previous.skipped && completedBrings.has(index)) {
+      const partial = Array(count).fill("");
+      const number = String(operation.broughtDown);
+      [...number].forEach((digit, i) => { partial[index - number.length + 1 + i] = digit; });
+      rows.push({ kind: "partial", values: partial });
+    }
+    if (!completedSubtractions.has(index)) return;
+    const product = Array(count).fill("");
+    const value = String(operation.product);
+    [...value].forEach((digit, i) => { product[index - value.length + 1 + i] = digit; });
+    rows.push({ kind: "product", values: product });
+    if (operation.last || !completedBrings.has(index + 1)) {
+      const remainder = Array(count).fill("");
+      const value = String(operation.remainder);
+      [...value].forEach((digit, i) => { remainder[index - value.length + 1 + i] = digit; });
+      rows.push({ kind: "remainder", values: remainder });
+    }
+  });
+  if (!rows.length) row("answer-row-paper", Array(count).fill(""), answerCells);
+  rows.forEach((entry, index) => {
+    const element = row(`${index === 0 ? "answer-row-paper " : ""}${entry.kind}-row`, entry.values, index === 0 ? answerCells : []);
+    if (entry.kind === "product") {
+      const first = entry.values.findIndex((value) => value !== "");
+      if (first > 0) element.children[first].textContent = "−";
+      else element.children[0].textContent = "−";
+      entry.values.forEach((value, i) => { if (value !== "") element.children[i + 1].classList.add("underline-cell"); });
     }
   });
 
@@ -205,7 +183,7 @@ function renderPaper() {
   const total = actions.length;
   if (visibleStep === 0) {
     stepCounter.textContent = "Готовы?";
-    stepMessage.textContent = "Нажми «Начать», и первая цифра частного появится в клетке над делимым.";
+    stepMessage.textContent = "Нажми «Начать», и первая цифра частного появится в клетке под делителем.";
   } else if (currentAction) {
     stepCounter.textContent = `Шаг ${visibleStep} из ${total}`;
     stepMessage.textContent = currentAction.message;
