@@ -35,29 +35,35 @@
     </section>
 
     <section class="card answer-card" aria-labelledby="answer-title">
-      <h2 id="answer-title">Реши и проверь</h2>
+      <h2 id="answer-title">Решай в тетрадной клетке</h2>
+      <p class="hint answer-prompt">Сначала реши пример сам. Если нужна подсказка, открывай следующий шаг — запись будет появляться прямо в клетках.</p>
       <form id="answer-form" novalidate>
-        <label for="quotient">Твой ответ <span class="visually-hidden">(частное)</span></label>
+        <label for="quotient">Или впиши готовый ответ</label>
         <div class="answer-row">
-          <input id="quotient" type="number" min="0" step="1" inputmode="numeric" placeholder="Например, 353" autocomplete="off">
-          <button class="button button-primary" type="submit">Проверить</button>
+          <input id="quotient" type="number" min="0" step="1" inputmode="numeric" placeholder="Частное" autocomplete="off">
+          <button class="button button-primary" type="submit">Проверить ответ</button>
         </div>
       </form>
       <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
-      <button id="show-solution" class="text-button" type="button">Показать решение по шагам</button>
-    </section>
-
-    <section id="solution" class="card solution-card" aria-labelledby="solution-title" hidden>
-      <div class="solution-heading">
-        <div><p class="eyebrow">Разбор</p><h2 id="solution-title">Делим по шагам</h2></div>
-        <button id="hide-solution" class="icon-button" type="button" aria-label="Скрыть решение">×</button>
+      <div id="solution" class="workbench" hidden>
+        <div class="solution-heading">
+          <div><p class="eyebrow">Разбираем вместе</p><h3 id="solution-title">Деление по шагам</h3></div>
+        </div>
+        <div class="workbench-layout">
+          <div class="paper-scroll" aria-label="Тетрадный лист с решением">
+            <div id="paper" class="paper"></div>
+          </div>
+          <div class="step-panel">
+            <p id="step-counter" class="step-counter"></p>
+            <p id="step-message" class="step-message" aria-live="polite"></p>
+            <div class="step-actions">
+              <button id="previous-step" class="button button-secondary" type="button">Назад</button>
+              <button id="next-step" class="button button-primary" type="button">Начать</button>
+            </div>
+          </div>
+        </div>
       </div>
-      <ol id="steps" class="steps"></ol>
-      <div class="result-line">Ответ: <strong id="final-answer"></strong></div>
-      <div class="long-division-wrap">
-        <h3>Запись в столбик</h3>
-        <pre id="long-division" class="long-division" aria-label="Запись решения в столбик"></pre>
-      </div>
+      <button id="show-solution" class="text-button" type="button">Показать разбор в клетках</button>
     </section>
 
     <section class="card guide" aria-labelledby="guide-title">

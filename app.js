@@ -7,9 +7,14 @@ const exactOnlyInput = document.querySelector("#exact-only");
 const quotientInput = document.querySelector("#quotient");
 const feedback = document.querySelector("#feedback");
 const solution = document.querySelector("#solution");
-const stepsList = document.querySelector("#steps");
-const finalAnswer = document.querySelector("#final-answer");
-const longDivision = document.querySelector("#long-division");
+const paper = document.querySelector("#paper");
+const stepCounter = document.querySelector("#step-counter");
+const stepMessage = document.querySelector("#step-message");
+const previousStepButton = document.querySelector("#previous-step");
+const nextStepButton = document.querySelector("#next-step");
+
+let activePlan = null;
+let visibleStep = 0;
 
 function readProblem() {
   const dividend = Number(dividendInput.value);
@@ -32,63 +37,181 @@ function renderProblem() {
   clearFeedback();
   quotientInput.value = "";
   solution.hidden = true;
+  activePlan = null;
 }
 
-function makeSteps(dividend, divisor) {
+function makePlan(dividend, divisor) {
   const digits = String(dividend);
-  let partial = 0;
+  const leadingZeros = digits.length - String(Math.floor(dividend / divisor)).length;
+  let remainder = 0;
   let quotient = "";
-  const rows = [];
+  const operations = [];
 
-  digits.split("").forEach((digit, index) => {
-    const broughtDown = partial * 10 + Number(digit);
+  for (let index = 0; index < digits.length; index += 1) {
+    const broughtDown = remainder * 10 + Number(digits[index]);
     const quotientDigit = Math.floor(broughtDown / divisor);
     const product = quotientDigit * divisor;
-    const remainder = broughtDown - product;
-    if (quotient !== "" || quotientDigit > 0) quotient += String(quotientDigit);
+    const nextRemainder = broughtDown - product;
+    const hasQuotientStarted = index >= leadingZeros;
+    if (hasQuotientStarted) quotient += String(quotientDigit);
 
-    if (quotientDigit > 0 || quotient !== "") {
-      rows.push({ broughtDown, quotientDigit, product, remainder, digit, index });
-    } else {
-      rows.push({ broughtDown, quotientDigit, product, remainder, digit, index, skipped: true });
+    operations.push({
+      index,
+      digit: Number(digits[index]),
+      broughtDown,
+      quotientDigit,
+      product,
+      remainder: nextRemainder,
+      skipped: !hasQuotientStarted,
+      first: hasQuotientStarted && index === leadingZeros,
+      last: index === digits.length - 1,
+    });
+    remainder = nextRemainder;
+  }
+
+  // Each active digit writes the quotient digit, subtracts the product,
+  // then brings down the next dividend digit (if there is one).
+  const actions = [];
+  operations.forEach((operation, operationIndex) => {
+    if (operation.skipped) {
+      actions.push({ type: "bring", operationIndex, message: `Сносим цифру ${operation.digit}. Пока получилось ${operation.broughtDown}, а это меньше ${divisor}, поэтому в частном пока нет цифры.` });
+      return;
     }
-    partial = remainder;
+    actions.push({ type: "quotient", operationIndex, message: operation.first
+      ? `Берём первые цифры делимого: ${operation.broughtDown}. ${divisor} помещается ${operation.quotientDigit} раз(а). Записываем ${operation.quotientDigit} в частное.`
+      : `В полученное число ${operation.broughtDown} делитель ${divisor} помещается ${operation.quotientDigit} раз(а). Записываем ${operation.quotientDigit} в частное.` });
+    actions.push({ type: "subtract", operationIndex, message: `${divisor} × ${operation.quotientDigit} = ${operation.product}. Записываем произведение под ${operation.broughtDown} и вычитаем: остаётся ${operation.remainder}.` });
+    if (!operation.last) {
+      const nextOperation = operations[operationIndex + 1];
+      actions.push({ type: "bring", operationIndex: operationIndex + 1, message: `Сносим следующую цифру делимого — ${nextOperation.digit}. Из остатка ${operation.remainder} получаем ${nextOperation.broughtDown}.` });
+    }
   });
 
-  const answer = Number(quotient || "0");
-  const remainder = partial;
-  const li = [];
-  rows.forEach((row) => {
-    const item = document.createElement("li");
-    if (row.skipped) {
-      item.innerHTML = `Сносим цифру <strong>${row.digit}</strong>. Пока полученное число меньше делителя ${divisor}, в частное цифру не записываем.`;
-    } else {
-      item.innerHTML = `Берём число <strong>${row.broughtDown}</strong>: ${divisor} помещается в него <strong>${row.quotientDigit}</strong> раз(а). Записываем ${row.quotientDigit} в частное, умножаем: <span class="math">${divisor} × ${row.quotientDigit} = ${row.product}</span>, вычитаем: <span class="math">${row.broughtDown} − ${row.product} = ${row.remainder}</span>.`;
-    }
-    li.push(item);
-  });
-
-  const resultLabel = remainder ? `${answer} ост. ${remainder}` : String(answer);
-  const gutter = " ".repeat(String(divisor).length + 1);
-  const bar = `${gutter}┌${"─".repeat(digits.length + 1)}`;
-  const top = `${gutter}│ ${resultLabel}`;
-  const middle = `${String(divisor).padStart(String(divisor).length + 1)}│${digits}`;
-  const bottom = `${gutter}└${"─".repeat(digits.length + 1)}`;
-
-  return { answer, remainder, listItems: li, drawing: `${top}\n${bar}\n${middle}\n${bottom}` };
+  return {
+    dividend,
+    divisor,
+    digits,
+    answer: Number(quotient || "0"),
+    remainder,
+    operations,
+    actions,
+  };
 }
 
-function showSolution() {
+function makeCell(value = "", className = "") {
+  const cell = document.createElement("span");
+  cell.className = `paper-cell ${className}`.trim();
+  cell.textContent = value;
+  return cell;
+}
+
+function renderPaper() {
+  if (!activePlan) return;
+  const { digits, divisor, operations, actions } = activePlan;
+  const count = digits.length;
+  const leadingZeros = count - String(activePlan.answer).length;
+  const table = document.createElement("div");
+  table.className = "paper-grid";
+  table.style.setProperty("--columns", count);
+
+  const top = document.createElement("div");
+  top.className = "paper-row quotient-row";
+  top.append(makeCell("", "gutter-cell"), makeCell("", "divider-spacer"));
+  for (let column = 0; column < count; column += 1) {
+    const operation = operations[column];
+    const visible = visibleStep > 0 && column >= leadingZeros && column < leadingZeros + Math.max(0, Math.floor((visibleStep - 1) / 2) + 1);
+    top.append(makeCell(visible ? String(operation.quotientDigit) : "", "quotient-cell"));
+  }
+  table.append(top);
+
+  const dividendRow = document.createElement("div");
+  dividendRow.className = "paper-row dividend-row";
+  dividendRow.append(makeCell(String(divisor), "divisor-cell"), makeCell("", "corner-cell"));
+  digits.split("").forEach((digit) => dividendRow.append(makeCell(digit, "dividend-cell")));
+  table.append(dividendRow);
+
+  const lineRows = [];
+  let activeSubtraction = null;
+  operations.forEach((operation, index) => {
+    if (operation.skipped) return;
+    const subtractStepIndex = actions.findIndex((action) => action.type === "subtract" && action.operationIndex === index) + 1;
+    if (visibleStep < subtractStepIndex) return;
+
+    const productDigits = String(operation.product).split("");
+    const startColumn = index - productDigits.length + 1;
+    const productRow = Array(count).fill("");
+    productDigits.forEach((digit, digitIndex) => {
+      const column = startColumn + digitIndex;
+      if (column >= 0 && column < count) productRow[column] = digit;
+    });
+    lineRows.push({ type: "product", index, values: productRow, operation });
+
+    const remainderDigits = String(operation.remainder).split("");
+    const remainderRow = Array(count).fill("");
+    const remainderStart = index - remainderDigits.length + 1;
+    remainderDigits.forEach((digit, digitIndex) => {
+      const column = remainderStart + digitIndex;
+      if (column >= 0 && column < count) remainderRow[column] = digit;
+    });
+    lineRows.push({ type: "remainder", index, values: remainderRow, operation });
+    activeSubtraction = index;
+  });
+
+  lineRows.forEach((row, rowIndex) => {
+    const element = document.createElement("div");
+    element.className = `paper-row work-row ${row.type}-row`;
+    element.append(makeCell(row.type === "product" && row.operation.quotientDigit > 0 ? "−" : "", "gutter-cell"), makeCell("", "divider-spacer"));
+    row.values.forEach((value, column) => {
+      const isLastRemainder = row.type === "remainder" && row.index === operations.filter((item) => !item.skipped).at(-1)?.index;
+      element.append(makeCell(value, `${row.type}-cell${isLastRemainder ? " final-remainder-cell" : ""}`));
+    });
+    if (row.type === "remainder") element.classList.toggle("row-rule", rowIndex < lineRows.length - 1);
+    table.append(element);
+
+    const bringStep = actions.findIndex((action) => action.type === "bring" && action.operationIndex === row.index + 1) + 1;
+    const subtractStep = actions.findIndex((action) => action.type === "subtract" && action.operationIndex === row.index) + 1;
+    if (row.type === "remainder" && bringStep > 0 && visibleStep >= bringStep) {
+      const next = operations[row.index + 1];
+      const broughtRow = document.createElement("div");
+      broughtRow.className = "paper-row brought-row";
+      broughtRow.append(makeCell("↓", "gutter-cell carry-mark"), makeCell("", "divider-spacer"));
+      const values = Array(count).fill("");
+      const start = next.index - String(next.broughtDown).length + 1;
+      String(next.broughtDown).split("").forEach((digit, offset) => { if (start + offset >= 0) values[start + offset] = digit; });
+      values.forEach((value) => broughtRow.append(makeCell(value, "brought-cell")));
+      table.append(broughtRow);
+    }
+    if (row.type === "remainder" && subtractStep > 0 && visibleStep >= subtractStep) activeSubtraction = row.index;
+  });
+
+  paper.replaceChildren(table);
+  const currentAction = actions[visibleStep - 1];
+  const total = actions.length;
+  if (visibleStep === 0) {
+    stepCounter.textContent = "Готовы?";
+    stepMessage.textContent = "Нажми «Начать», и первая цифра частного появится в клетке над делимым.";
+  } else if (currentAction) {
+    stepCounter.textContent = `Шаг ${visibleStep} из ${total}`;
+    stepMessage.textContent = currentAction.message;
+  } else {
+    stepCounter.textContent = "Готово!";
+    stepMessage.textContent = activePlan.remainder === 0
+      ? `Частное ${activePlan.answer}. Проверка: ${activePlan.answer} × ${divisor} = ${activePlan.dividend}.`
+      : `Частное ${activePlan.answer}, остаток ${activePlan.remainder}. Проверка: ${activePlan.answer} × ${divisor} + ${activePlan.remainder} = ${activePlan.dividend}.`;
+  }
+  previousStepButton.disabled = visibleStep === 0;
+  nextStepButton.disabled = visibleStep >= total;
+  nextStepButton.textContent = visibleStep === 0 ? "Начать" : visibleStep >= total ? "Готово" : "Следующий шаг";
+}
+
+function openSolution() {
   try {
     const { dividend, divisor } = readProblem();
-    const result = makeSteps(dividend, divisor);
-    stepsList.replaceChildren(...result.listItems);
-    finalAnswer.textContent = result.remainder === 0
-      ? String(result.answer)
-      : `${result.answer}, остаток ${result.remainder}`;
-    longDivision.textContent = result.drawing;
+    activePlan = makePlan(dividend, divisor);
+    visibleStep = 0;
     solution.hidden = false;
-    solution.scrollIntoView({ behavior: "smooth", block: "start" });
+    renderPaper();
+    solution.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (error) {
     feedback.textContent = error.message;
     feedback.className = "feedback error";
@@ -104,8 +227,7 @@ function generateProblem() {
   let divisor;
   if (exactOnlyInput.checked) {
     divisor = randomInt(2, 9999);
-    const quotient = randomInt(2, Math.floor(MAX_NUMBER / divisor));
-    dividend = quotient * divisor;
+    dividend = randomInt(2, Math.floor(MAX_NUMBER / divisor)) * divisor;
   } else {
     dividend = randomInt(100, MAX_NUMBER);
     divisor = randomInt(2, Math.min(9999, dividend));
@@ -116,25 +238,36 @@ function generateProblem() {
 }
 
 document.querySelector("#generate").addEventListener("click", generateProblem);
-document.querySelector("#show-solution").addEventListener("click", showSolution);
-document.querySelector("#hide-solution").addEventListener("click", () => { solution.hidden = true; });
+document.querySelector("#show-solution").addEventListener("click", openSolution);
+nextStepButton.addEventListener("click", () => {
+  if (activePlan && visibleStep < activePlan.actions.length) {
+    visibleStep += 1;
+    renderPaper();
+  }
+});
+previousStepButton.addEventListener("click", () => {
+  if (visibleStep > 0) {
+    visibleStep -= 1;
+    renderPaper();
+  }
+});
 document.querySelector("#answer-form").addEventListener("submit", (event) => {
   event.preventDefault();
   try {
     const { dividend, divisor } = readProblem();
-    const inputValue = quotientInput.value.trim();
-    if (inputValue === "" || !Number.isSafeInteger(Number(inputValue)) || Number(inputValue) < 0) {
+    const value = quotientInput.value.trim();
+    if (value === "" || !Number.isSafeInteger(Number(value)) || Number(value) < 0) {
       throw new Error("Впиши целое неотрицательное число.");
     }
     const expected = Math.floor(dividend / divisor);
     const remainder = dividend % divisor;
-    if (Number(inputValue) === expected) {
+    if (Number(value) === expected) {
       feedback.textContent = remainder === 0
         ? "Верно! Отличная работа. 🎉"
-        : `Верно! Частное ${expected}, остаток ${remainder}. Проверь: ${expected} × ${divisor} + ${remainder} = ${dividend}.`;
+        : `Верно! Частное ${expected}, остаток ${remainder}.`;
       feedback.className = "feedback success";
     } else {
-      feedback.textContent = "Пока не сходится. Попробуй ещё раз или разбери решение по шагам.";
+      feedback.textContent = "Пока не сходится. Попробуй ещё раз или открой разбор в клетках.";
       feedback.className = "feedback error";
     }
   } catch (error) {
