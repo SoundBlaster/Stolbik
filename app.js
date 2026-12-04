@@ -86,7 +86,7 @@ function makePlan(dividend, divisor) {
   const actions = [];
   operations.forEach((operation, operationIndex) => {
     if (operation.skipped) {
-      actions.push({ type: "bring", operationIndex, message: `Сносим цифру ${operation.digit}. Пока получилось ${operation.broughtDown}, а это меньше ${divisor}, поэтому в частном пока нет цифры.` });
+      actions.push({ type: "select", operationIndex, message: `Начинаем слева: ${operation.broughtDown} меньше ${divisor}. Возьмём ещё следующую цифру делимого.` });
       return;
     }
     actions.push({ type: "quotient", operationIndex, message: operation.first
@@ -142,7 +142,11 @@ function renderPaper() {
     table.append(element);
     return element;
   }
-  row("dividend-row", digits.split(""), String(divisor).split(""));
+  const dividendRow = row("dividend-row", digits.split(""), String(divisor).split(""));
+  const current = actions[visibleStep - 1];
+  if (current && (current.type === "select" || (current.type === "quotient" && operations[current.operationIndex].first))) {
+    for (let i = 0; i <= current.operationIndex; i += 1) dividendRow.children[i + 1].classList.add("selected-digit");
+  }
   const quotientDigits = operations.filter((operation) => !operation.skipped);
   const answerCells = quotientDigits.map((operation) => completedQuotient.has(operation.index) ? String(operation.quotientDigit) : "");
   const rows = [];
@@ -183,7 +187,7 @@ function renderPaper() {
   const total = actions.length;
   if (visibleStep === 0) {
     stepCounter.textContent = "Готовы?";
-    stepMessage.textContent = "Нажми «Начать», и первая цифра частного появится в клетке под делителем.";
+    stepMessage.textContent = "Нажми «Начать», чтобы выбрать первые цифры делимого.";
   } else if (currentAction) {
     stepCounter.textContent = `Шаг ${visibleStep} из ${total}`;
     stepMessage.textContent = currentAction.message;
