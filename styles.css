@@ -54,7 +54,7 @@ input:focus-visible, button:focus-visible { outline: 3px solid #9db3ff; outline-
 .paper { --cell-size: 39px; display: inline-block; padding: var(--cell-size); border: 1px solid #d9e4ef; border-radius: 9px; background-color: #fffefb; background-image: linear-gradient(#dce8f5 1px, transparent 1px), linear-gradient(90deg, #dce8f5 1px, transparent 1px); background-position: 0 0; background-size: var(--cell-size) var(--cell-size); box-shadow: 0 4px 12px rgb(38 58 91 / 7%); }
 .paper-grid { --columns: 5; display: flex; flex-direction: column; width: max-content; gap: 0; font-family: "Avenir Next", Avenir, sans-serif; font-size: 1.12rem; font-weight: 650; }
 .paper-row { display: grid; grid-template-columns: var(--cell-size) var(--cell-size) repeat(var(--columns), var(--cell-size)); height: var(--cell-size); }
-.paper-cell { display: grid; place-items: center; min-width: 0; height: var(--cell-size); color: #233550; }
+.paper-cell { position: relative; display: grid; place-items: center; min-width: 0; height: var(--cell-size); color: #233550; }
 .divisor-cell { color: #315ee8; }
 .corner-cell { border-top: 2px solid #243b5a; border-left: 2px solid #243b5a; }
 .quotient-cell { color: #315ee8; font-weight: 800; }
@@ -97,8 +97,7 @@ footer { padding: 12px 4px; color: var(--muted); font-size: .83rem; text-align: 
 
 /* Notebook long division: dividend | divisor, quotient below divisor. */
 .paper-row { grid-template-columns: var(--cell-size) repeat(var(--columns), var(--cell-size)) repeat(var(--right-columns), var(--cell-size)); }
-.dividend-row .right-first, .answer-row-paper .right-first { border-left: 2px solid #243b5a; }
-.answer-row-paper .paper-cell:nth-child(n + 2) { }
-.answer-row-paper .right-first { border-top: 2px solid #243b5a; }
-.underline-cell { border-bottom: 2px solid #243b5a; }
+.dividend-row .right-first::before, .answer-row-paper .right-first::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: #243b5a; pointer-events: none; }
+.answer-row-paper .right-first::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: #243b5a; pointer-events: none; }
+.underline-cell::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: #243b5a; pointer-events: none; }
 .selected-digit { background: #dce8ff; box-shadow: inset 0 -3px #315ee8; }
