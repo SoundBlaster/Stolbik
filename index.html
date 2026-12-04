@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Деление в столбик — тренажёр</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="intro">
+      <p class="eyebrow">Математика · 3–4 класс</p>
+      <h1>Деление в столбик</h1>
+      <p>Решай примеры, проверяй себя и разбирай решение по шагам.</p>
+    </header>
+
+    <section class="card controls" aria-labelledby="practice-title">
+      <h2 id="practice-title">Твой пример</h2>
+      <div class="number-fields">
+        <label>Делимое
+          <input id="dividend" type="number" min="1" max="9999999" step="1" inputmode="numeric" value="8472">
+        </label>
+        <span class="operator" aria-hidden="true">÷</span>
+        <label>Делитель
+          <input id="divisor" type="number" min="1" max="9999999" step="1" inputmode="numeric" value="24">
+        </label>
+      </div>
+      <div class="options-row">
+        <label class="check-label"><input id="exact-only" type="checkbox" checked> Делить без остатка</label>
+        <button id="generate" class="button button-secondary" type="button">Новый пример</button>
+      </div>
+      <p class="hint">Можно ввести свои числа. Каждое — от 1 до 9&nbsp;999&nbsp;999.</p>
+    </section>
+
+    <section class="card answer-card" aria-labelledby="answer-title">
+      <h2 id="answer-title">Реши и проверь</h2>
+      <form id="answer-form" novalidate>
+        <label for="quotient">Твой ответ <span class="visually-hidden">(частное)</span></label>
+        <div class="answer-row">
+          <input id="quotient" type="number" min="0" step="1" inputmode="numeric" placeholder="Например, 353" autocomplete="off">
+          <button class="button button-primary" type="submit">Проверить</button>
+        </div>
+      </form>
+      <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+      <button id="show-solution" class="text-button" type="button">Показать решение по шагам</button>
+    </section>
+
+    <section id="solution" class="card solution-card" aria-labelledby="solution-title" hidden>
+      <div class="solution-heading">
+        <div><p class="eyebrow">Разбор</p><h2 id="solution-title">Делим по шагам</h2></div>
+        <button id="hide-solution" class="icon-button" type="button" aria-label="Скрыть решение">×</button>
+      </div>
+      <ol id="steps" class="steps"></ol>
+      <div class="result-line">Ответ: <strong id="final-answer"></strong></div>
+      <div class="long-division-wrap">
+        <h3>Запись в столбик</h3>
+        <pre id="long-division" class="long-division" aria-label="Запись решения в столбик"></pre>
+      </div>
+    </section>
+
+    <section class="card guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">Как делить в столбик</h2>
+      <ol>
+        <li><strong>Начни слева.</strong> Возьми в делимом столько первых цифр, чтобы получившееся число было не меньше делителя.</li>
+        <li><strong>Подбери цифру частного.</strong> Подумай, сколько раз делитель помещается в этом числе. Эта цифра идёт в ответ.</li>
+        <li><strong>Умножь и вычти.</strong> Умножь делитель на выбранную цифру и вычти результат. Остаток должен быть меньше делителя.</li>
+        <li><strong>Снеси следующую цифру.</strong> Припиши к остатку следующую цифру делимого и повтори действия.</li>
+        <li><strong>Проверь.</strong> Частное × делитель + остаток = делимое. Остаток всегда меньше делителя.</li>
+      </ol>
+      <p class="hint">Если делитель не помещается в текущую часть, запиши в частное 0 и снеси следующую цифру.</p>
+    </section>
+    <footer>Целые числа до семи цифр · Без регистрации и рекламы</footer>
+  </main>
+</body>
+</html>
